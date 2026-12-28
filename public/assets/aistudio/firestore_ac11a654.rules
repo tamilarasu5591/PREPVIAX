@@ -1,0 +1,166 @@
+rules_version = '2';
+// Anything not allowed below is denied. Allow statements are OR-ed together,
+// so a "deny all" wildcard block would add no protection.
+// Admin SDK writes bypass these rules.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function owner(uid) { return signedIn() && request.auth.uid == uid; }
+    function verifiedOwner(uid) {
+      return owner(uid) && request.auth.token.email_verified == true;
+    }
+    function published() { return resource.data.status == 'published'; }
+
+    function text(v, max) { return v is string && v.size() <= max; }
+    function optText(d, k, max) { return !(k in d) || text(d[k], max); }
+    function optTexts(d, k, max) {
+      return !(k in d)
+        || (d[k] is list && d[k].size() <= max && d[k].join(',').size() <= 4000);
+    }
+    function only(d, allowed) { return d.keys().hasOnly(allowed); }
+    function stamped(d) { return d.updatedAt == request.time; }
+
+    // ---------- Catalog: published only, never client-writable ----------
+    match /catalogExams/{id}          { allow read: if published(); }
+    match /catalogSyllabi/{id}        { allow read: if published(); }
+    match /catalogSyllabusTopics/{id} { allow read: if published(); }
+    match /catalogCourses/{id}        { allow read: if published(); }
+    match /catalogLessons/{id}        { allow read: if published(); }
+    match /catalogJobs/{id}           { allow read: if published(); }
+    match /catalogTests/{id}          { allow read: if signedIn() && published(); }
+    // Keep grading rubrics in a separate server-only collection.
+    match /catalogInterviewQuestions/{id} { allow read: if signedIn() && published(); }
+
+    // Queries must use where('status','==','published') and limit(50) or less.
+    match /catalogQuestionsPublic/{id} {
+      allow get: if signedIn() && published();
+      allow list: if signedIn() && published() && request.query.limit <= 50;
+    }
+
+    // ---------- Server-written results ----------
+    match /assessmentSubmissions/{id} {
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+    match /assessmentResults/{id} {
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // ---------- User data ----------
+    match /users/{uid} {
+      function validProfile(d) {
+        return only(d, ['uid', 'fullName', 'dob', 'category', 'state',
+                        'qualification', 'targetRole', 'skills', 'selectedExamIds',
+                        'language', 'theme', 'createdAt', 'updatedAt'])
+          && d.uid == uid
+          && text(d.fullName, 120)
+          && (!('dob' in d)
+              || (d.dob is string && d.dob.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')))
+          && optText(d, 'category', 40)
+          && optText(d, 'state', 60)
+          && optText(d, 'qualification', 120)
+          && optText(d, 'targetRole', 120)
+          && optTexts(d, 'skills', 100)
+          && optTexts(d, 'selectedExamIds', 10)
+          && (!('language' in d) || d.language in ['en', 'ta'])
+          && (!('theme' in d) || d.theme in ['light', 'dark', 'system'])
+          && stamped(d);
+      }
+
+      allow read: if owner(uid);
+      allow create: if verifiedOwner(uid)
+        && validProfile(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if verifiedOwner(uid)
+        && validProfile(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt;
+      // No client delete: the server removes the account and its subcollections.
+
+      match /bookmarks/{id} {
+        allow read, delete: if owner(uid);
+        allow create, update: if verifiedOwner(uid)
+          && only(request.resource.data, ['kind', 'refId', 'updatedAt'])
+          && request.resource.data.kind in ['exam', 'course', 'lesson', 'job', 'question']
+          && text(request.resource.data.refId, 128)
+          && stamped(request.resource.data);
+      }
+
+      match /studyTasks/{id} {
+        allow read, delete: if owner(uid);
+        allow create, update: if verifiedOwner(uid)
+          && only(request.resource.data, ['title', 'topicId', 'dueDate', 'done', 'updatedAt'])
+          && text(request.resource.data.title, 200)
+          && optText(request.resource.data, 'topicId', 128)
+          && optText(request.resource.data, 'dueDate', 10)
+          && request.resource.data.done is bool
+          && stamped(request.resource.data);
+      }
+
+      // Append-only and self-reported. Allows offline sync for up to 3 days.
+      match /studySessions/{id} {
+        allow read: if owner(uid);
+        allow create: if verifiedOwner(uid)
+          && only(request.resource.data, ['studyMinutes', 'topicId', 'occurredAt'])
+          && request.resource.data.studyMinutes is int
+          && request.resource.data.studyMinutes > 0
+          && request.resource.data.studyMinutes <= 720
+          && optText(request.resource.data, 'topicId', 128)
+          && request.resource.data.occurredAt is timestamp
+          && request.resource.data.occurredAt <= request.time + duration.value(5, 'm')
+          && request.resource.data.occurredAt > request.time - duration.value(3, 'd');
+      }
+
+      match /mistakeNotes/{id} {
+        allow read, delete: if owner(uid);
+        allow create, update: if verifiedOwner(uid)
+          && only(request.resource.data, ['questionId', 'note', 'updatedAt'])
+          && text(request.resource.data.questionId, 128)
+          && text(request.resource.data.note, 4000)
+          && stamped(request.resource.data);
+      }
+
+      match /applications/{id} {
+        allow read, delete: if owner(uid);
+        allow create, update: if verifiedOwner(uid)
+          && only(request.resource.data,
+                  ['title', 'company', 'stage', 'url', 'followUpOn', 'updatedAt'])
+          && text(request.resource.data.title, 160)
+          && text(request.resource.data.company, 160)
+          && request.resource.data.stage
+               in ['saved', 'applied', 'test', 'interview', 'offer', 'closed']
+          && (!('url' in request.resource.data)
+              || (text(request.resource.data.url, 500)
+                  && request.resource.data.url.matches('^https://.*')))
+          && optText(request.resource.data, 'followUpOn', 10)
+          && stamped(request.resource.data);
+      }
+
+      match /lessonViews/{lessonId} {
+        allow read: if owner(uid);
+        allow create, update: if verifiedOwner(uid)
+          && only(request.resource.data, ['watchedSeconds', 'updatedAt'])
+          && request.resource.data.watchedSeconds is int
+          && request.resource.data.watchedSeconds >= 0
+          && request.resource.data.watchedSeconds <= 86400
+          && stamped(request.resource.data);
+      }
+
+      match /notifications/{id} {
+        allow read: if owner(uid);
+        allow update: if owner(uid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
+          && request.resource.data.read is bool;
+      }
+
+      // Written by the server only.
+      match /{serverData}/{id} {
+        allow read: if owner(uid)
+          && serverData in ['mastery', 'courseProgress', 'readiness',
+                            'interviews', 'passportLedger', 'resumes'];
+      }
+      match /resumes/{id} {
+        allow delete: if owner(uid);
+      }
+    }
+  }
+}
