@@ -108,6 +108,12 @@ async function fallbackNovaChat(
   }
 
   if (!res.ok) {
+    if (res.status === 404) {
+      throw new ApiError(
+        'PrepViax AI backend endpoint (/api/ai/chat) is not available on this host (404). Deploy the full-stack server (for example via AI Studio Publish, Render, Railway, or Cloud Run) instead of a static-only host.',
+        404
+      );
+    }
     throw new ApiError(data?.error || `Request failed (${res.status}).`, res.status);
   }
   const reply = (data?.reply || '').trim();
@@ -174,6 +180,11 @@ export async function streamNovaChat(
       }
     }
     throw err;
+  }
+
+  if (res.status === 404 || res.status === 405 || res.status === 501) {
+    await fallbackNovaChat(payload, authHeaders, wrappedDelta, signal);
+    return;
   }
 
   if (!res.ok || !res.body) {
