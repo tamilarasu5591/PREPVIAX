@@ -1,12 +1,9 @@
 {
-  "projectId": "delta-marker-d3zd3",
-  "appId": "1:582351343967:web:e28f5e8af1b1bcfa2ce6ea",
-  "apiKey": "AIzaSyBA2Ql729Xqzhe4UO4hKFMejbdFAIWKwws",
-  "authDomain": "delta-marker-d3zd3.firebaseapp.com",
-  "firestoreDatabaseId": "ai-studio-c902993f-710d-4b08-8a38-95f0071fcea0",
-  "storageBucket": "delta-marker-d3zd3.firebasestorage.app",
-  "messagingSenderId": "582351343967",
-  "measurementId": "",
-  "oAuthClientId": "582351343967-kqgnt36aj4c991p7afq0oh5brheejc3k.apps.googleusercontent.com",
-  "recaptchaSiteKey": ""
+  "projectId": "prepviax",
+  "appId": "1:101999986245:web:d6e04d83c2bcb0f7f1c52c",
+  "authDomain": "prepviax.firebaseapp.com",
+  "firestoreDatabaseId": "(default)",
+  "storageBucket": "prepviax.firebasestorage.app",
+  "messagingSenderId": "101999986245",
+  "measurementId": "G-XFD744Y17L"
 }

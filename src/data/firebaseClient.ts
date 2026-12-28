@@ -53,7 +53,9 @@ export const isFirebaseConfigured =
   Boolean(firebaseConfig?.projectId) &&
   firebaseConfig.projectId !== 'remixed-project-id';
 
-const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+const app = getApps().length
+  ? getApp()
+  : initializeApp({ ...firebaseConfig, apiKey: __FIREBASE_API_KEY__ });
 
 export const auth = getAuth(app);
 setPersistence(auth, browserLocalPersistence).catch(() => {
