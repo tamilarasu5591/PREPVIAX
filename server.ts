@@ -10,7 +10,6 @@ import { z } from 'zod';
 import { initializeApp, getApps, getApp } from 'firebase-admin/app';
 import { getAuth, type DecodedIdToken } from 'firebase-admin/auth';
 import mammoth from 'mammoth';
-import { PDFParse } from 'pdf-parse';
 import { ASSESSMENT_ANSWER_KEYS } from './src/server/answerKeys.ts';
 import {
   getGeminiClient,
@@ -1330,6 +1329,8 @@ app.post('/api/resume/parse', requireAuth, upload.single('file'), async (req: Au
         res.status(400).json({ error: 'Invalid PDF file signature. Please upload a valid PDF resume.' });
         return;
       }
+      // Loaded on demand: pdfjs needs native canvas bindings, and a load failure must not take down every API route.
+      const { PDFParse } = await import('pdf-parse');
       const parser = new PDFParse({ data: new Uint8Array(file.buffer) });
       try {
         const data = await parser.getText();
