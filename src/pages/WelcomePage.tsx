@@ -23,34 +23,34 @@ export function WelcomePage() {
       {/* Clean 3-zone Top Bar Contract */}
       <header className="border-b border-slate-200 bg-white/90 backdrop-blur dark:border-slate-800 dark:bg-[#0F172A]/90">
         <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-8 px-6">
-          <Link
-            to="/"
-            className="font-display text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 dark:text-white"
-          >
+          <span className="font-display text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 select-none dark:text-white">
             PrepViax
-          </Link>
+          </span>
 
-          <nav className="hidden items-center gap-7 text-sm font-medium text-slate-600 md:flex dark:text-slate-400">
-            <Link to="/govt-exams" className="hover:text-slate-900 whitespace-nowrap shrink-0 dark:hover:text-white">
+          <nav
+            aria-label="Platform highlights"
+            className="hidden items-center gap-7 text-sm font-medium text-slate-600 md:flex dark:text-slate-400"
+          >
+            <span className="whitespace-nowrap shrink-0 select-none cursor-default">
               Govt Exams
-            </Link>
-            <Link to="/syllabus-compare" className="hover:text-slate-900 whitespace-nowrap shrink-0 dark:hover:text-white">
+            </span>
+            <span className="whitespace-nowrap shrink-0 select-none cursor-default">
               Overlap Planner
-            </Link>
-            <Link to="/ats-checker" className="hover:text-slate-900 whitespace-nowrap shrink-0 dark:hover:text-white">
+            </span>
+            <span className="whitespace-nowrap shrink-0 select-none cursor-default">
               ATS Checker
-            </Link>
-            <Link to="/courses" className="hover:text-slate-900 whitespace-nowrap shrink-0 dark:hover:text-white">
+            </span>
+            <span className="whitespace-nowrap shrink-0 select-none cursor-default">
               Learning
-            </Link>
+            </span>
           </nav>
 
           <div className="shrink-0">
             <Link
-              to={user ? '/dashboard' : '/auth'}
+              to="/auth"
               className="rounded-lg bg-blue-700 px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-blue-800 whitespace-nowrap shrink-0 dark:bg-blue-600 dark:hover:bg-blue-500"
             >
-              {user ? 'Continue to PrepViax' : 'Sign In'}
+              Sign Up / Sign In
             </Link>
           </div>
         </div>
@@ -72,10 +72,10 @@ export function WelcomePage() {
 
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link
-                to={user ? '/dashboard' : '/auth'}
+                to="/auth"
                 className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-blue-800 whitespace-nowrap dark:bg-blue-600 dark:hover:bg-blue-500"
               >
-                {user ? 'Continue to PrepViax' : 'Sign In to PrepViax'}
+                Sign Up / Sign In
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
@@ -115,40 +115,35 @@ export function WelcomePage() {
               icon: GitCompare,
               title: 'Syllabus Overlap Planner',
               desc: 'Compare SSC CGL, TNPSC Group IV, IBPS PO & more using reviewed overlapGroupId mappings.',
-              to: '/syllabus-compare',
             },
             {
               icon: FileSearch,
               title: 'ATS-to-Interview Loop',
               desc: 'Find real JD gaps, follow a gap-closing plan, and practice probing mock interview questions.',
-              to: '/ats-checker',
             },
             {
               icon: PlaySquare,
               title: 'Watch · Practice · Retain',
               desc: 'Curated YouTube lessons paired with structured notes, quizzes, and spaced-repetition tracking.',
-              to: '/youtube-learning',
             },
             {
               icon: ShieldCheck,
               title: 'Verifiable Passport Ledger',
               desc: 'Client-verifiable SHA-256 hash-chained log of mock scores, milestones, and resume versions.',
-              to: '/passport',
             },
           ].map((feat) => {
             const Icon = feat.icon;
             return (
-              <Link
+              <div
                 key={feat.title}
-                to={feat.to}
-                className="group rounded-xl border border-slate-200 bg-white p-5 transition-colors hover:border-blue-300 dark:border-slate-800 dark:bg-[#0F172A] dark:hover:border-blue-700"
+                className="rounded-xl border border-slate-200 bg-white p-5 select-none cursor-default dark:border-slate-800 dark:bg-[#0F172A]"
               >
                 <Icon className="h-5 w-5 text-blue-700 dark:text-blue-400" />
-                <h2 className="mt-3 text-sm font-semibold text-slate-900 group-hover:text-blue-700 dark:text-white dark:group-hover:text-blue-400">
+                <h2 className="mt-3 text-sm font-semibold text-slate-900 dark:text-white">
                   {feat.title}
                 </h2>
                 <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">{feat.desc}</p>
-              </Link>
+              </div>
             );
           })}
         </div>
