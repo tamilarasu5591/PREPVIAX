@@ -1,4 +1,4 @@
-import 'dotenv/config';
+import dotenv from 'dotenv';
 import express, { type Request, type Response, type NextFunction } from 'express';
 import helmet from 'helmet';
 import { rateLimit, ipKeyGenerator } from 'express-rate-limit';
@@ -10,7 +10,6 @@ import { z } from 'zod';
 import { initializeApp, getApps, getApp } from 'firebase-admin/app';
 import { getAuth, type DecodedIdToken } from 'firebase-admin/auth';
 import mammoth from 'mammoth';
-import { PDFParse } from 'pdf-parse';
 import { ASSESSMENT_ANSWER_KEYS } from './src/server/answerKeys.ts';
 import {
   getGeminiClient,
@@ -35,6 +34,9 @@ import {
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+// Earlier files win; Vercel's .env.development.local / .env.local come before the generic .env.
+dotenv.config({ path: ['.env.development.local', '.env.local', '.env'], quiet: true });
 
 // Load Firebase projectId (ID token verification requires no IAM permissions)
 const fbConfigPath = path.resolve(__dirname, 'firebase-applet-config.json');
@@ -1327,6 +1329,8 @@ app.post('/api/resume/parse', requireAuth, upload.single('file'), async (req: Au
         res.status(400).json({ error: 'Invalid PDF file signature. Please upload a valid PDF resume.' });
         return;
       }
+      // Loaded on demand: pdfjs needs native canvas bindings, and a load failure must not take down every API route.
+      const { PDFParse } = await import('pdf-parse');
       const parser = new PDFParse({ data: new Uint8Array(file.buffer) });
       try {
         const data = await parser.getText();
@@ -1454,7 +1458,12 @@ async function startServer() {
   });
 }
 
-startServer().catch((err) => {
-  console.error('Failed to start PrepViax server:', err);
-  process.exit(1);
-});
+// On Vercel the app runs as a serverless function (api/index.ts); static files are served by the CDN.
+if (!process.env.VERCEL) {
+  startServer().catch((err) => {
+    console.error('Failed to start PrepViax server:', err);
+    process.exit(1);
+  });
+}
+
+export default app;
