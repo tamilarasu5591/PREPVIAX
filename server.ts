@@ -1,4 +1,4 @@
-import 'dotenv/config';
+import dotenv from 'dotenv';
 import express, { type Request, type Response, type NextFunction } from 'express';
 import helmet from 'helmet';
 import { rateLimit, ipKeyGenerator } from 'express-rate-limit';
@@ -35,6 +35,9 @@ import {
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+// Earlier files win; Vercel's .env.development.local / .env.local come before the generic .env.
+dotenv.config({ path: ['.env.development.local', '.env.local', '.env'], quiet: true });
 
 // Load Firebase projectId (ID token verification requires no IAM permissions)
 const fbConfigPath = path.resolve(__dirname, 'firebase-applet-config.json');
