@@ -99,7 +99,7 @@ export function mapAuthErrorMessage(error: unknown): string {
     case 'auth/network-request-failed':
       return 'Network error while reaching authentication service. Check your internet connection.';
     case 'auth/unauthorized-domain':
-      return 'This website domain is not authorized for sign-in in Firebase settings.';
+      return `This domain (${typeof window !== 'undefined' ? window.location.hostname : 'unknown'}) is not authorized for sign-in. Add it in Firebase Console → Authentication → Settings → Authorized domains (project ${firebaseConfig.projectId}).`;
     case 'auth/popup-blocked':
       return 'Your browser blocked the Google sign-in popup. Allow popups for this site or sign in with email and password.';
     case 'auth/popup-closed-by-user':
