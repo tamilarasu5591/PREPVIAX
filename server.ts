@@ -1454,7 +1454,12 @@ async function startServer() {
   });
 }
 
-startServer().catch((err) => {
-  console.error('Failed to start PrepViax server:', err);
-  process.exit(1);
-});
+// On Vercel the app runs as a serverless function (api/index.ts); static files are served by the CDN.
+if (!process.env.VERCEL) {
+  startServer().catch((err) => {
+    console.error('Failed to start PrepViax server:', err);
+    process.exit(1);
+  });
+}
+
+export default app;
